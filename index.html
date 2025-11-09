@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One Page Report — Smart Mini-Ed</title>
+<style>
+:root{--bg:#f6f9ff;--ink:#0b1b2b;--muted:#667085;--card:#fff;--border:#e6eef8;--accent:#2563eb}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);
+font-family:ui-sans-serif,-apple-system,Segoe UI,Roboto,Helvetica,Arial}
+.container{max-width:1000px;margin:auto;padding:14px}
+h1{margin:.2rem 0 1rem;font-size:1.35rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;
+box-shadow:0 8px 22px rgba(10,45,90,.06);margin-bottom:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+label{display:flex;flex-direction:column;gap:.35rem;min-width:220px;font-size:.95rem}
+input,select,textarea,button{font:inherit;padding:.55rem .7rem;border:1px solid var(--border);border-radius:10px;background:#fff}
+textarea{min-height:96px}
+.small{color:var(--muted);font-size:.9rem}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.ghost{background:#fff}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.frame{position:relative;border:1px dashed #c8d7ee;border-radius:10px;background:#fafcff;aspect-ratio:4/3;display:grid;place-items:center;overflow:hidden}
+.frame img{width:100%;height:100%;object-fit:cover}
+.frame input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.frame .hint{position:absolute;inset:auto auto 8px 8px;background:#ffffffcc;padding:2px 6px;border-radius:6px;font-size:.8rem}
+.frame .del{position:absolute;top:6px;right:6px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:.2rem .45rem;font-size:.8rem;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+hr.sep{border:0;border-top:1px solid var(--border);margin:8px 0}
+
+/* PRINT — A4 eco style */
+@media print{
+body{background:#fff}
+.no-print{display:none!important}
+.print-sheet{display:block}
+}
+.print-sheet{display:none}
+.a4{width:210mm;min-height:297mm;margin:auto;background:#fff;color:#000;padding:16mm;box-shadow:none}
+.header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8mm}
+.header h2{margin:0;font-size:18px}
+.meta{font-size:12px;line-height:1.4}
+.tbl{width:100%;border-collapse:collapse;margin-top:2mm;font-size:12px}
+.tbl th,.tbl td{border:1px solid #cfd8e3;padding:6px;vertical-align:top}
+.tbl th{background:#f2f6ff;text-align:left;width:30%}
+.photo-6{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin-top:4mm}
+.photo-6 .ph{border:1px solid #cfd8e3;height:38mm;background:#f8fbff}
+.footer{display:flex;gap:12mm;margin-top:6mm;font-size:12px}
+.footer>div{flex:1}
+.sign{height:16mm;border-bottom:1px solid #cfd8e3;margin-top:10mm}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>One Page Report — <span class="small">Ringkasan Program Sekolah (A4)</span></h1>
+
+<!-- Borang -->
+<section class="card">
+<div class="row">
+<label>Nama Sekolah <input id="school" placeholder="cth: SK Contoh Maju"></label>
+<label>Nama Program <input id="program" placeholder="cth: Hari Keceriaan Sekolah"></label>
+<label>Tarikh <input id="date" type="date"></label>
+<label>Hari <input id="hari" placeholder="Auto dari tarikh" readonly></label>
+</div>
+<div class="row">
+<label>Anjuran
+<select id="anjuran">
+<option>Kurikulum</option><option>HEM</option><option>Kokurikulum</option>
+</select>
+</label>
+<label>Unit/Bidang <input id="unit" placeholder="cth: Disiplin / Panitia Sains / Pengakap"></label>
+<label>Penglibatan <input id="penglibatan" placeholder="cth: Semua murid Tahap 2 / 120 murid / 15 guru"></label>
+<label>Nama Pelapor <input id="pelapor" placeholder="cth: En. Ahmad"></label>
+<label>Jawatan <input id="jawatan" placeholder="cth: Penolong Kanan HEM"></label>
+</div>
+<div class="grid-2">
+<label>Ulasan / Perlaksanaan
+<textarea id="ulasan" placeholder="Ringkasan perjalanan program, aktiviti dijalankan, isu/risiko…"></textarea>
+</label>
+<label>Pencapaian Program
+<textarea id="pencapaian" placeholder="Hasil, KPI, kehadiran sebenar, impak kepada murid…"></textarea>
+</label>
+</div>
+<label>Cadangan / Tindakan Lanjutan
+<textarea id="cadangan" placeholder="Penambahbaikan, susulan, keperluan sumber…"></textarea>
+</label>
+
+<hr class="sep">
+<div class="row" style="justify-content:space-between;align-items:center">
+<strong>Foto Aktiviti (maks 6 keping)</strong>
+<span class="small">Tip: boleh <b>drag & drop</b> gambar ke mana-mana bingkai.</span>
+</div>
+<div class="photo-grid" id="photos">
+<!-- 6 frame -->
+</div>
+
+<div class="actions no-print" style="margin-top:10px">
+<button id="save" class="primary">Simpan</button>
+<button id="print" class="ghost">Cetak / PDF</button>
+<button id="export" class="ghost">Eksport JSON</button>
+<button id="import" class="ghost">Import JSON</button>
+<button id="reset" class="ghost">Reset</button>
+<span class="small" id="savedMark"></span>
+</div>
+</section>
+</div>
+
+<!-- Lembaran Cetak -->
+<section class="print-sheet">
+<div class="a4" id="sheet">
+<div class="header">
+<h2 id="p-title">Laporan Program</h2>
+<div class="meta">
+<div id="p-school">Sekolah: —</div>
+<div id="p-date">Tarikh: — (—)</div>
+<div id="p-anjuran">Anjuran: — &nbsp;|&nbsp; Unit: —</div>
+<div id="p-penglibatan">Penglibatan: —</div>
+</div>
+</div>
+
+<table class="tbl">
+<tr><th>Nama Program</th><td id="p-program">—</td></tr>
+<tr><th>Ulasan / Perlaksanaan</th><td id="p-ulasan">—</td></tr>
+<tr><th>Pencapaian Program</th><td id="p-pencapaian">—</td></tr>
+<tr><th>Cadangan</th><td id="p-cadangan">—</td></tr>
+</table>
+
+<div class="photo-6" id="p-photos">
+<div class="ph"></div><div class="ph"></div><div class="ph"></div>
+<div class="ph"></div><div class="ph"></div><div class="ph"></div>
+</div>
+
+<div class="footer">
+<div>
+<div><b>Nama Pelapor:</b> <span id="p-pelapor">—</span></div>
+<div><b>Jawatan:</b> <span id="p-jawatan">—</span></div>
+</div>
+<div>
+<div class="sign"></div>
+<div> Tandatangan & Cop Rasmi</div>
+</div>
+</div>
+</div>
+</section>
+
+<script>
+(function(){
+const KEY='onepagereport_v1';
+const $=id=>document.getElementById(id);
+
+// Build 6 photo frames
+const photosEl=$('photos');
+let photoData = new Array(6).fill(null);
+for(let i=0;i<6;i++){
+const f=document.createElement('div'); f.className='frame'; f.dataset.idx=i;
+f.innerHTML=`
+<span class="hint">${i+1}/6</span>
+<button class="del" title="Padam">&times;</button>
+<input type="file" accept="image/*">
+`;
+f.addEventListener('dragover',e=>{e.preventDefault(); f.style.background='#eef5ff';});
+f.addEventListener('dragleave',()=>{f.style.background='#fafcff';});
+f.addEventListener('drop',e=>{
+e.preventDefault(); f.style.background='#fafcff';
+const file=e.dataTransfer.files?.[0]; if(file) readToFrame(file,f);
+});
+f.querySelector('input').addEventListener('change',e=>{
+const file=e.target.files?.[0]; if(file) readToFrame(file,f);
+});
+f.querySelector('.del').onclick=()=>{ setFrameImage(f,null); save(); };
+photosEl.appendChild(f);
+}
+
+function readToFrame(file, frame){
+const r=new FileReader();
+r.onload=()=>{ setFrameImage(frame, r.result); save(); };
+r.readAsDataURL(file);
+}
+function setFrameImage(frame,dataUrl){
+const idx=+frame.dataset.idx;
+photoData[idx]=dataUrl;
+const old=frame.querySelector('img'); if(old) old.remove();
+if(dataUrl){ const img=new Image(); img.src=dataUrl; frame.appendChild(img); }
+}
+
+// Auto hari dari tarikh
+$('date').addEventListener('change', ()=>{
+$('hari').value = dateToHari($('date').value);
+});
+
+// Persist
+function save(){
+const obj = {
+school:$('school').value, program:$('program').value,
+date:$('date').value, hari:$('hari').value,
+anjuran:$('anjuran').value, unit:$('unit').value,
+penglibatan:$('penglibatan').value,
+ulasan:$('ulasan').value, pencapaian:$('pencapaian').value, cadangan:$('cadangan').value,
+pelapor:$('pelapor').value, jawatan:$('jawatan').value,
+photos:photoData
+};
+localStorage.setItem(KEY, JSON.stringify(obj));
+$('savedMark').textContent='Disimpan '+new Date().toLocaleString('ms-MY',{dateStyle:'medium',timeStyle:'short'});
+}
+function load(){
+const raw=localStorage.getItem(KEY); if(!raw) return;
+try{
+const o=JSON.parse(raw);
+for(const k of ['school','program','date','hari','unit','penglibatan','ulasan','pencapaian','cadangan','pelapor','jawatan']){
+if(o[k]!=null) $(k).value=o[k];
+}
+if(o.anjuran) $('anjuran').value=o.anjuran;
+if(Array.isArray(o.photos)){ photoData=o.photos.concat(new Array(6)).slice(0,6);
+[...photosEl.children].forEach((f,i)=> setFrameImage(f, photoData[i]) );
+}
+if($('date').value && !$('hari').value) $('hari').value = dateToHari($('date').value);
+}catch(e){}
+}
+load();
+
+// Auto-save on input stop
+let t=null; document.addEventListener('input',()=>{
+clearTimeout(t); t=setTimeout(save,400);
+});
+
+// Export / Import / Reset
+$('export').onclick=()=>{
+const blob=new Blob([localStorage.getItem(KEY)||'{}'],{type:'application/json'});
+const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='one_page_report.json'; a.click();
+URL.revokeObjectURL(a.href);
+};
+$('import').onclick=()=>{
+const inp=document.createElement('input'); inp.type='file'; inp.accept='application/json';
+inp.onchange=()=>{ const f=inp.files[0]; if(!f) return; const r=new FileReader();
+r.onload=()=>{ try{ localStorage.setItem(KEY,String(r.result)); load(); save(); alert('Import berjaya.'); }catch(e){ alert('Fail JSON tidak sah.'); } };
+r.readAsText(f,'utf-8');
+}; inp.click();
+};
+$('reset').onclick=()=>{ if(confirm('Kosongkan semua data laporan?')){ localStorage.removeItem(KEY); location.reload(); } };
+
+// Cetak
+$('print').onclick=()=>{ fillPrint(); window.print(); };
+function fillPrint(){
+$('p-title').textContent='Laporan Program';
+$('p-school').textContent='Sekolah: ' + ($('school').value||'-');
+const d=$('date').value, h=$('hari').value||dateToHari(d);
+$('p-date').textContent=`Tarikh: ${fmtTarikh(d)} (${h||'-'})`;
+$('p-anjuran').textContent=`Anjuran: ${$('anjuran').value||'-'} | Unit: ${$('unit').value||'-'}`;
+$('p-penglibatan').textContent='Penglibatan: ' + ($('penglibatan').value||'-');
+$('p-program').textContent=$('program').value||'-';
+$('p-ulasan').textContent=$('ulasan').value||'-';
+$('p-pencapaian').textContent=$('pencapaian').value||'-';
+$('p-cadangan').textContent=$('cadangan').value||'-';
+$('p-pelapor').textContent=$('pelapor').value||'-';
+$('p-jawatan').textContent=$('jawatan').value||'-';
+// foto
+const holder=$('p-photos'); [...holder.children].forEach((ph,i)=>{
+ph.innerHTML='';
+const src=photoData[i]; if(src){ const img=new Image(); img.src=src; img.style.width='100%'; img.style.height='100%'; img.style.objectFit='cover'; ph.appendChild(img); }
+});
+}
+
+// Manual Simpan
+$('save').onclick=save;
+
+// helpers
+function dateToHari(v){
+if(!v) return '';
+try{ const d=new Date(v+'T00:00:00');
+return d.toLocaleDateString('ms-MY',{weekday:'long'}); }catch(e){ return ''; }
+}
+function fmtTarikh(v){
+if(!v) return '-';
+try{ return new Date(v+'T00:00:00').toLocaleDateString('ms-MY',{year:'numeric',month:'short',day:'2-digit'}); }catch(e){ return v; }
+}
+})();
+</script>
+</body>
+</html>
